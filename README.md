@@ -86,7 +86,36 @@ Each Java package has a `package-info.java` describing what belongs in it.
 
 ## Getting started
 
-> Setup instructions (JDK, MySQL, configuration, build and run) will be added once the Maven project is in place.
+**Requirements:** JDK 17 or newer. Maven itself is not needed: the Maven Wrapper (`mvnw`) downloads it on first use.
+
+```bash
+./mvnw clean verify     # compile, run tests, build target/bugtrack-<version>.jar
+./mvnw javafx:run       # start the app (real database if config/db.properties exists, else sample data)
+java -jar target/bugtrack-0.1.0-SNAPSHOT.jar   # run the packaged JAR
+```
+
+On Windows use `mvnw.cmd` instead of `./mvnw`. The JaCoCo coverage report is written to `target/site/jacoco/index.html` after `verify`.
+
+### Database
+
+The app needs MySQL 8. The scripts are in `src/main/resources/db/` and match the
+[ER diagram](docs/diagrams/er-diagram.md).
+
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS bugtrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p bugtrack < src/main/resources/db/schema.sql
+mysql -u root -p bugtrack < src/main/resources/db/seed.sql    # optional demo data
+```
+
+`seed.sql` creates the same demo accounts as the UI's `FakeBackend` (`admin@bugtrack.dev`, `dev@bugtrack.dev`,
+`qa@bugtrack.dev`, password `password`). It is for development only. To start over, drop and recreate the database.
+
+Then copy `config/db.example.properties` to `config/db.properties` and put in your own MySQL user and password.
+`db.properties` is ignored by Git, so your password is never committed. When this file exists and MySQL is
+reachable, the app runs on the real database; otherwise it starts with sample data and says why on the console.
+Use `-Dbugtrack.backend=service` to insist on the database, or `-Dbugtrack.backend=fake` to use the sample data. To keep the file somewhere else, set the
+system property `-Dbugtrack.db.config=<path>` or the environment variable `BUGTRACK_DB_CONFIG`. Any setting that
+starts with `hibernate.` in the file (for example `hibernate.show_sql=true`) is passed on to Hibernate.
 
 ## Team
 
