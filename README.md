@@ -96,7 +96,22 @@ java -jar target/bugtrack-0.1.0-SNAPSHOT.jar   # run the packaged JAR
 
 On Windows use `mvnw.cmd` instead of `./mvnw`. The JaCoCo coverage report is written to `target/site/jacoco/index.html` after `verify`.
 
-> MySQL setup and `config/db.properties` instructions will be added with the schema script.
+### Database
+
+The app needs MySQL 8. The scripts are in `src/main/resources/db/` and match the
+[ER diagram](docs/diagrams/er-diagram.md).
+
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS bugtrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p bugtrack < src/main/resources/db/schema.sql
+mysql -u root -p bugtrack < src/main/resources/db/seed.sql    # optional demo data
+```
+
+`seed.sql` creates the same demo accounts as the UI's `FakeBackend` (`admin@bugtrack.dev`, `dev@bugtrack.dev`,
+`qa@bugtrack.dev`, password `password`). It is for development only. To start over, drop and recreate the database.
+
+Then copy `config/db.example.properties` to `config/db.properties` and put in your own MySQL user and password.
+`db.properties` is ignored by Git, so your password is never committed.
 
 ## Team
 
