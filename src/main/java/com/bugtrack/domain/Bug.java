@@ -16,6 +16,9 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import com.bugtrack.workflow.BugState;
+import com.bugtrack.workflow.BugStates;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -25,8 +28,10 @@ import java.util.List;
  * A reported defect. The bug is the hub of the domain model: comments, attachments, resolutions, history
  * entries and notifications all belong to one bug (FR-09 to FR-24).
  *
- * <p>Only the {@link #getStatus() status} is stored. The State-pattern object that decides which moves are
- * legal is rebuilt from it in {@code com.bugtrack.workflow}, so it is deliberately not a field here yet.</p>
+ * <p>Only the {@link #getStatus() status} is stored. The {@link BugState} that decides which lifecycle moves are
+ * legal is not stored: it is looked up from the status (State pattern, FR-17). Every lifecycle method here, such as
+ * {@link #assign(User)} or {@link #verify()}, hands the work to the current state, which either makes the move or
+ * throws an {@link com.bugtrack.exception.IllegalTransitionException}.</p>
  */
 @Entity
 @Table(name = "bugs", indexes = {
@@ -112,6 +117,10 @@ public class Bug {
     @OneToMany(mappedBy = "bug", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Resolution> resolutions = new ArrayList<>();
 
+    /** The state matching {@link #status}; rebuilt on demand and never stored (Hibernate stores only the status). */
+    @Transient
+    private transient BugState state;
+
     /** Required by JPA. */
     protected Bug() {
     }
@@ -178,6 +187,87 @@ public class Bug {
     public void addResolution(Resolution resolution) {
         resolution.setBug(this);
         resolutions.add(resolution);
+    }
+
+    /**
+     * Returns the state object for the bug's current status.
+     *
+     * @return the state; it changes whenever the status does
+     */
+    public BugState getState() {
+        if (state == null || state.status() != status) {
+            state = BugStates.of(status);
+        }
+        return state;
+    }
+
+    /**
+     * Gives the bug to a developer, if its current state allows it.
+     *
+     * @param developer the developer who gets the bug
+     * @throws com.bugtrack.exception.IllegalTransitionException if the bug cannot be assigned now
+     */
+    public void assign(User developer) {
+        getState().assign(this, developer);
+    }
+
+    /**
+     * The assigned developer starts working, if the current state allows it.
+     *
+     * @throws com.bugtrack.exception.IllegalTransitionException if work cannot start now
+     */
+    public void startWork() {
+        getState().startWork(this);
+    }
+
+    /**
+     * Records the developer's fix, if the current state allows it.
+     *
+     * @param resolution the fix
+     * @throws com.bugtrack.exception.IllegalTransitionException if the bug cannot be resolved now
+     */
+    public void resolve(Resolution resolution) {
+        getState().resolve(this, resolution);
+    }
+
+    /**
+     * Sends a resolved bug to QA verification.
+     *
+     * @throws com.bugtrack.exception.IllegalTransitionException if the bug is not resolved
+     */
+    public void submitToQa() {
+        getState().submitToQa(this);
+    }
+
+    /**
+     * Confirms the fix and closes the bug, if the current state allows it.
+     *
+     * @throws com.bugtrack.exception.IllegalTransitionException if the bug is not waiting in QA verification
+     */
+    public void verify() {
+        getState().verify(this);
+    }
+
+    /**
+     * Sends the bug back to the developer, if the current state allows it.
+     *
+     * @param reason why the fix did not work
+     * @throws com.bugtrack.exception.IllegalTransitionException if the bug is not waiting in QA verification
+     * @throws com.bugtrack.exception.ValidationException        if there is no reason
+     */
+    public void reopen(String reason) {
+        getState().reopen(this, reason);
+    }
+
+    /**
+     * Rejects the bug as invalid or a duplicate, if the current state allows it.
+     *
+     * @param reason why it is rejected
+     * @throws com.bugtrack.exception.IllegalTransitionException if the bug is not new
+     * @throws com.bugtrack.exception.ValidationException        if there is no reason
+     */
+    public void reject(String reason) {
+        getState().reject(this, reason);
     }
 
     /** @return the database id, or {@code null} before the bug is saved */
@@ -316,12 +406,14 @@ public class Bug {
     }
 
     /**
-     * Sets the stored status. Business rules about legal moves live in the workflow layer, not here.
+     * Sets the stored status. This is a plain setter: the legal moves are made through the lifecycle methods
+     * ({@link #assign(User)}, {@link #verify()}, ...), which the {@link BugState} classes use to call it.
      *
      * @param status the new status
      */
     public void setStatus(BugStatus status) {
         this.status = status;
+        this.state = null;
     }
 
     /** @return the date the fix is due, or {@code null} */
