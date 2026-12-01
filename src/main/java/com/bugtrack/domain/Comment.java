@@ -93,9 +93,24 @@ public class Comment {
         return bug;
     }
 
-    /** @param bug the owning bug (set by {@link Bug#addComment(Comment)}) */
-    void setBug(Bug bug) {
+    /**
+     * Sets the bug this comment is on. {@link Bug#addComment(Comment)} calls this; call it directly when the bug
+     * came from a repository, because its comment list is not loaded and cannot be added to.
+     *
+     * @param bug the owning bug
+     */
+    public void setBug(Bug bug) {
         this.bug = bug;
+    }
+
+    /**
+     * Makes this comment a reply. Call it directly when the parent came from a repository, because its reply list
+     * is not loaded; otherwise prefer {@link #addReply(Comment)}.
+     *
+     * @param parent the comment being replied to, or {@code null} for a top-level comment
+     */
+    public void setParent(Comment parent) {
+        this.parent = parent;
     }
 
     /** @return the user who wrote the comment */

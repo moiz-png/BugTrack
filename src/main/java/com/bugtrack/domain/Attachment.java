@@ -76,8 +76,13 @@ public class Attachment {
         return bug;
     }
 
-    /** @param bug the owning bug (set by {@link Bug#addAttachment(Attachment)}) */
-    void setBug(Bug bug) {
+    /**
+     * Sets the bug this file is attached to. {@link Bug#addAttachment(Attachment)} calls this; call it directly
+     * when the bug came from a repository, because its attachment list is not loaded and cannot be added to.
+     *
+     * @param bug the owning bug
+     */
+    public void setBug(Bug bug) {
         this.bug = bug;
     }
 

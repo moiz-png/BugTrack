@@ -138,6 +138,18 @@ class SchemaScriptTest {
     }
 
     @Test
+    void hibernateReadsProjectMembersFromTheRealSchema() {
+        // guards the @MapsId join columns: they must be project_id and user_id, as in schema.sql
+        try (Session session = sessionFactory.openSession()) {
+            Project project = session.find(Project.class, 1L);
+            assertEquals(5, project.getMembers().size());
+            assertEquals(4, project.getModules().size());
+            assertTrue(project.getMembers().stream()
+                    .anyMatch(m -> "Developer".equals(m.getProjectRole()) && m.getUser().getRole() == Role.DEVELOPER));
+        }
+    }
+
+    @Test
     void hibernateCanSaveANewBugAndTheDatabaseFillsTheDefaults() {
         Long id;
         try (Session session = sessionFactory.openSession()) {
