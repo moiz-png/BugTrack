@@ -32,6 +32,7 @@ import com.bugtrack.ui.model.BugView;
 import com.bugtrack.ui.model.CommentView;
 import com.bugtrack.ui.model.ExportFormat;
 import com.bugtrack.ui.model.NotificationView;
+import com.bugtrack.ui.model.OfflineExportView;
 import com.bugtrack.ui.model.Priority;
 import com.bugtrack.ui.model.ProjectView;
 import com.bugtrack.ui.model.ReportType;
@@ -217,6 +218,12 @@ public class ServiceBackend implements UiBackend {
     }
 
     @Override
+    public Optional<BugView> undoLastEdit(UserView actor) {
+        return call(() -> services.bugs().undoLastEdit(actor.getId())
+                .map(bug -> detailView(services.bugs().get(actor.getId(), bug.getId()))));
+    }
+
+    @Override
     public BugView addAttachment(long bugId, String path, UserView actor) {
         return call(() -> detailView(services.bugs().addAttachment(actor.getId(), bugId, path)));
     }
@@ -356,6 +363,28 @@ public class ServiceBackend implements UiBackend {
     public ReportView loadSnapshot(File source) throws IOException {
         try {
             return remember(services.snapshots().loadReport(source));
+        } catch (RuntimeException e) {
+            throw translate(e);
+        }
+    }
+
+    @Override
+    public void exportOfflineBugs(List<Long> bugIds, UserView actor, File target) throws IOException {
+        try {
+            long actorId = actor();
+            for (long bugId : bugIds) {
+                services.bugs().get(actorId, bugId); // only bugs this user may see can be exported
+            }
+            services.snapshots().exportBugs(bugIds, services.users().get(actorId, actor.getId()), target);
+        } catch (RuntimeException e) {
+            throw translate(e);
+        }
+    }
+
+    @Override
+    public OfflineExportView openOfflineExport(File source) throws IOException {
+        try {
+            return OfflineExports.open(source);
         } catch (RuntimeException e) {
             throw translate(e);
         }

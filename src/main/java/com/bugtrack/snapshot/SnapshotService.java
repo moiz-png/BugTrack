@@ -134,7 +134,32 @@ public class SnapshotService {
      * @throws IOException              if the file cannot be read
      */
     public OfflineBugExport openBugExport(File source) throws IOException {
+        return readBugExport(source);
+    }
+
+    /**
+     * Opens an offline bug export without creating a service, for a computer that has no database.
+     *
+     * @param source the {@code .ser} file
+     * @return the export; it is immutable, so it is read-only
+     * @throws InvalidSnapshotException if the file is not a bug export, is damaged, or was saved by an
+     *                                  incompatible version
+     * @throws IOException              if the file cannot be read
+     */
+    public static OfflineBugExport readBugExport(File source) throws IOException {
         return SnapshotIO.read(source, SnapshotKind.BUGS, OfflineBugExport.class);
+    }
+
+    /**
+     * Writes an export that was built somewhere else (for example from the UI's sample data) in the same file
+     * format as {@link #exportBugs}, so either can be opened with {@link #readBugExport}.
+     *
+     * @param export the export to write
+     * @param target the {@code .ser} file to write, replaced if it exists; its folder must exist
+     * @throws IOException if the file cannot be written; an existing file is left as it was
+     */
+    public static void writeBugExport(OfflineBugExport export, File target) throws IOException {
+        SnapshotIO.write(target, SnapshotKind.BUGS, export);
     }
 
     private OfflineBugExport.OfflineBug toOfflineBug(Bug bug) {

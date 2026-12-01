@@ -117,6 +117,35 @@ Use `-Dbugtrack.backend=service` to insist on the database, or `-Dbugtrack.backe
 system property `-Dbugtrack.db.config=<path>` or the environment variable `BUGTRACK_DB_CONFIG`. Any setting that
 starts with `hibernate.` in the file (for example `hibernate.show_sql=true`) is passed on to Hibernate.
 
+**MySQL in Docker (no install).** If you have Docker, this starts MySQL 8 with an empty `bugtrack` database. Use
+the same password in `config/db.properties` with `db.username=bugtrack`:
+
+```bash
+docker run -d --name bugtrack-mysql --restart unless-stopped -p 3306:3306 \
+  -e MYSQL_DATABASE=bugtrack -e MYSQL_USER=bugtrack -e MYSQL_PASSWORD=<password> -e MYSQL_ROOT_PASSWORD=<password> \
+  mysql:8.4 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+docker exec -i bugtrack-mysql mysql -ubugtrack -p<password> bugtrack < src/main/resources/db/schema.sql
+docker exec -i bugtrack-mysql mysql -ubugtrack -p<password> bugtrack < src/main/resources/db/seed.sql
+```
+
+### Accounts
+
+There is no sign-up screen: accounts are managed by the Admin / Project Manager (FR-04), so nobody can give
+themselves a role. Sign in as `admin@bugtrack.dev` (password `password` with the demo data), open **Users**, and
+create an account with a role and a first password. The Admin can also deactivate accounts and reset passwords.
+
+### Backups
+
+`scripts/backup-db.sh` dumps the database to `backups/bugtrack-<date>.sql.gz` (ignored by Git) and keeps the last
+14. It reads `config/db.properties`, and uses the Docker container above if `mysqldump` is not installed. To run it
+every day at 2 AM, add this line with `crontab -e` (with your own path):
+
+```
+0 2 * * * /path/to/BugTrack/scripts/backup-db.sh >> /path/to/BugTrack/backups/backup.log 2>&1
+```
+
+Restore a backup with `gunzip -c backups/<file>.sql.gz | mysql -u <user> -p bugtrack`.
+
 ## Team
 
 | Member | Area |

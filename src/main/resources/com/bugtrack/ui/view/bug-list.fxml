@@ -38,6 +38,8 @@
         <Button text="Save search" onAction="#onSaveSearch"/>
         <Button text="Delete" styleClass="ghost" onAction="#onDeleteSearch"/>
         <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Export offline…" onAction="#onExportOffline"/>
+        <Button text="Open offline export…" styleClass="ghost" onAction="#onOpenOffline"/>
         <HBox fx:id="bulkBox" spacing="8" alignment="CENTER_LEFT">
             <Label text="Selected:" styleClass="muted"/>
             <Button text="Assign…" onAction="#onBulkAssign"/>

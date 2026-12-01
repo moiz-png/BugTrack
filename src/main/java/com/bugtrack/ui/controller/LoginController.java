@@ -7,6 +7,7 @@ import com.bugtrack.ui.backend.UiBackend;
 import com.bugtrack.ui.model.SettingsView;
 import com.bugtrack.ui.model.UserView;
 import com.bugtrack.ui.util.Async;
+import com.bugtrack.ui.util.OfflineExportViewer;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -31,6 +32,12 @@ public class LoginController {
     @FXML
     private void initialize() {
         Platform.runLater(emailField::requestFocus);
+    }
+
+    /** Opens an offline bug export read-only; this works without signing in or a database (FR-35). */
+    @FXML
+    private void onOpenOffline() {
+        OfflineExportViewer.open(loginButton.getScene().getWindow());
     }
 
     @FXML
