@@ -278,6 +278,21 @@ class HibernateBugRepositoryTest extends DatabaseTestBase {
     }
 
     @Test
+    void aSavedBugCanBeUsedAfterwardsBecauseItsAssociationsAreLoaded() {
+        Bug bug = bugs.findById(2).orElseThrow();
+        bug.setPriority(Priority.CRITICAL);
+
+        Bug saved = bugs.save(bug);
+
+        // none of these may throw LazyInitializationException: the session is already closed
+        assertEquals("BugTrack Desktop", saved.getProject().getName());
+        assertEquals("Bug Board", saved.getModule().getName());
+        assertEquals("Hina Tariq", saved.getReporter().getName());
+        assertEquals("Ali Raza", saved.getAssignee().getName());
+        assertTrue(saved.getAssignee().isActive());
+    }
+
+    @Test
     void deleteRemovesTheBugWithItsCommentsHistoryAndNotifications() {
         bugs.delete(bugs.findById(2).orElseThrow());
 

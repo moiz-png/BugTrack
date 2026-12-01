@@ -37,6 +37,7 @@ public final class BugSearchCriteria {
     private final String text;
     private final Long projectId;
     private final Long moduleId;
+    private final String moduleName;
     private final BugStatus status;
     private final Priority priority;
     private final Severity severity;
@@ -52,6 +53,7 @@ public final class BugSearchCriteria {
         this.text = b.text;
         this.projectId = b.projectId;
         this.moduleId = b.moduleId;
+        this.moduleName = b.moduleName;
         this.status = b.status;
         this.priority = b.priority;
         this.severity = b.severity;
@@ -95,6 +97,11 @@ public final class BugSearchCriteria {
     /** @return only bugs in this module, or {@code null} */
     public Long moduleId() {
         return moduleId;
+    }
+
+    /** @return only bugs in modules with this name (any project), ignoring case, or {@code null} */
+    public String moduleName() {
+        return moduleName;
     }
 
     /** @return only bugs with this status, or {@code null} */
@@ -152,6 +159,7 @@ public final class BugSearchCriteria {
         private String text;
         private Long projectId;
         private Long moduleId;
+        private String moduleName;
         private BugStatus status;
         private Priority priority;
         private Severity severity;
@@ -190,6 +198,15 @@ public final class BugSearchCriteria {
          */
         public Builder moduleId(Long moduleId) {
             this.moduleId = moduleId;
+            return this;
+        }
+
+        /**
+         * @param moduleName only bugs in modules with this name, in any project; blank means any
+         * @return this builder
+         */
+        public Builder moduleName(String moduleName) {
+            this.moduleName = moduleName == null || moduleName.isBlank() ? null : moduleName.trim();
             return this;
         }
 

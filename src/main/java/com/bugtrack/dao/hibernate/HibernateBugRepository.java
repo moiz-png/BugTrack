@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.hibernate.Hibernate;
 import org.hibernate.SessionFactory;
 import org.hibernate.query.Query;
 
@@ -96,7 +97,15 @@ public class HibernateBugRepository extends HibernateRepositorySupport implement
 
     @Override
     public Bug save(Bug bug) {
-        return write(session -> persistOrMerge(session, bug, bug.getId()));
+        return write(session -> {
+            Bug saved = persistOrMerge(session, bug, bug.getId());
+            // a merged bug comes back with lazy proxies; load them now, while the session is open
+            Hibernate.initialize(saved.getProject());
+            Hibernate.initialize(saved.getModule());
+            Hibernate.initialize(saved.getReporter());
+            Hibernate.initialize(saved.getAssignee());
+            return saved;
+        });
     }
 
     @Override
@@ -143,6 +152,10 @@ public class HibernateBugRepository extends HibernateRepositorySupport implement
             if (c.moduleId() != null) {
                 conditions.add("b.module.id = :moduleId");
                 parameters.put("moduleId", c.moduleId());
+            }
+            if (c.moduleName() != null) {
+                conditions.add("lower(b.module.name) = :moduleName");
+                parameters.put("moduleName", c.moduleName().toLowerCase(Locale.ROOT));
             }
             if (c.status() != null) {
                 conditions.add("b.status = :status");
