@@ -81,8 +81,13 @@ public class Resolution {
         return bug;
     }
 
-    /** @param bug the owning bug (set by {@link Bug#addResolution(Resolution)}) */
-    void setBug(Bug bug) {
+    /**
+     * Sets the bug this fix belongs to. {@link Bug#addResolution(Resolution)} calls this; call it directly when
+     * the bug came from a repository, because its resolution list is not loaded and cannot be added to.
+     *
+     * @param bug the owning bug
+     */
+    public void setBug(Bug bug) {
         this.bug = bug;
     }
 
