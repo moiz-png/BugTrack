@@ -26,6 +26,9 @@
         <Button fx:id="loginButton" text="Sign in" styleClass="primary" defaultButton="true"
                 maxWidth="Infinity" onAction="#onLogin"/>
 
+        <Button text="Open an offline export without signing in…" styleClass="link-button"
+                onAction="#onOpenOffline"/>
+
         <Label styleClass="hint" wrapText="true"
                text="Demo accounts (password: password): admin@bugtrack.dev, dev@bugtrack.dev, qa@bugtrack.dev"/>
     </VBox>

@@ -8,6 +8,7 @@ import com.bugtrack.ui.model.BugView;
 import com.bugtrack.ui.model.CommentView;
 import com.bugtrack.ui.model.ExportFormat;
 import com.bugtrack.ui.model.NotificationView;
+import com.bugtrack.ui.model.OfflineExportView;
 import com.bugtrack.ui.model.Priority;
 import com.bugtrack.ui.model.ProjectView;
 import com.bugtrack.ui.model.ReportType;
@@ -31,13 +32,16 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -70,6 +74,7 @@ public class FakeBackend implements UiBackend {
     private final Map<Long, List<ActivityView>> activity = new HashMap<>();
     private final List<NotificationView> notifications = new ArrayList<>();
     private final Map<Long, SettingsView> settings = new HashMap<>();
+    private final Map<Long, Deque<PreviousEdit>> undoStacks = new HashMap<>();
     private final AtomicLong bugIds = new AtomicLong(1);
     private final AtomicLong otherIds = new AtomicLong(100);
 
@@ -90,8 +95,8 @@ public class FakeBackend implements UiBackend {
     }
 
     @Override
-    public void logout(UserView user) {
-        // Nothing to clean up in memory.
+    public synchronized void logout(UserView user) {
+        undoStacks.remove(user.getId()); // undo only works within one session
     }
 
     // ===================== Users =====================
@@ -211,6 +216,11 @@ public class FakeBackend implements UiBackend {
         require(bug.getStatus().isOpen(), "Closed or rejected bugs cannot be edited.");
         require(actor.getRole() == Role.ADMIN || bug.getReporter().getId() == actor.getId(),
                 "Only the reporter or an Admin / PM can edit this bug.");
+        undoStacks.computeIfAbsent(actor.getId(), id -> new ArrayDeque<>()).push(new PreviousEdit(bugId,
+                new BugDraft(bug.getProjectId(), bug.getModule(), bug.getVersion(), bug.getTitle(),
+                        bug.getDescription(), bug.getSteps(), bug.getExpected(), bug.getActual(),
+                        bug.getEnvironment(), bug.getSeverity(), bug.getPriority(),
+                        new ArrayList<>(bug.getAttachments()))));
         applyDraft(bug, draft);
         if (actor.getRole() == Role.ADMIN && draft.priority() != null) {
             bug.setPriority(draft.priority());
@@ -218,6 +228,26 @@ public class FakeBackend implements UiBackend {
         touch(bug);
         log(bug, actor.getName(), "Edited the bug details", null, null);
         return bug;
+    }
+
+    @Override
+    public synchronized Optional<BugView> undoLastEdit(UserView actor) {
+        Deque<PreviousEdit> stack = undoStacks.get(actor.getId());
+        if (stack == null || stack.isEmpty()) {
+            return Optional.empty();
+        }
+        PreviousEdit previous = stack.pop();
+        BugView bug = bug(previous.bugId());
+        require(bug.getStatus().isOpen(), "This bug was closed or rejected since your edit, so it cannot be undone.");
+        applyDraft(bug, previous.before());
+        bug.setPriority(previous.before().priority());
+        touch(bug);
+        log(bug, actor.getName(), "Undid the last edit", null, null);
+        return Optional.of(bug);
+    }
+
+    /** A bug's fields before an edit, kept so the edit can be undone. */
+    private record PreviousEdit(long bugId, BugDraft before) {
     }
 
     @Override
@@ -488,6 +518,21 @@ public class FakeBackend implements UiBackend {
         } catch (ClassNotFoundException | InvalidClassException e) {
             throw new IOException("This snapshot was saved by an incompatible version of BugTrack.", e);
         }
+    }
+
+    @Override
+    public synchronized void exportOfflineBugs(List<Long> bugIds, UserView actor, File target) throws IOException {
+        require(bugIds != null && !bugIds.isEmpty(), "Select at least one bug to export.");
+        List<OfflineExports.SampleBug> selected = new ArrayList<>();
+        for (long id : new LinkedHashSet<>(bugIds)) {
+            selected.add(new OfflineExports.SampleBug(bug(id), listComments(id), listActivity(id)));
+        }
+        OfflineExports.write(selected, actor, target);
+    }
+
+    @Override
+    public OfflineExportView openOfflineExport(File source) throws IOException {
+        return OfflineExports.open(source);
     }
 
     // ===================== Settings =====================

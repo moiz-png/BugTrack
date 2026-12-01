@@ -7,6 +7,7 @@ import com.bugtrack.ui.model.BugView;
 import com.bugtrack.ui.model.CommentView;
 import com.bugtrack.ui.model.ExportFormat;
 import com.bugtrack.ui.model.NotificationView;
+import com.bugtrack.ui.model.OfflineExportView;
 import com.bugtrack.ui.model.Priority;
 import com.bugtrack.ui.model.ProjectView;
 import com.bugtrack.ui.model.ReportType;
@@ -157,6 +158,14 @@ public interface UiBackend {
      * @return the updated bug
      */
     BugView updateBug(long bugId, BugDraft draft, UserView actor);
+
+    /**
+     * Undoes the user's last edit to a bug's fields during this session (FR-37, optional).
+     *
+     * @param actor the user whose last edit is undone
+     * @return the bug as it was before that edit, or empty if there is nothing to undo
+     */
+    Optional<BugView> undoLastEdit(UserView actor);
 
     /**
      * Adds an attachment to a bug.
@@ -338,6 +347,26 @@ public interface UiBackend {
      * @throws IOException if the file cannot be read or is not a BugTrack snapshot
      */
     ReportView loadSnapshot(File source) throws IOException;
+
+    /**
+     * Exports the selected bugs, with their comments, fixes, history and attachment names, to a file that opens
+     * read-only on another computer without a database (FR-35).
+     *
+     * @param bugIds the bugs to export, in the order they were selected
+     * @param actor  who is exporting
+     * @param target the {@code .ser} file to write
+     * @throws IOException if the file cannot be written
+     */
+    void exportOfflineBugs(List<Long> bugIds, UserView actor, File target) throws IOException;
+
+    /**
+     * Opens a file saved with {@link #exportOfflineBugs}. It reads only the file and needs no database or login.
+     *
+     * @param source the {@code .ser} file
+     * @return the exported bugs, read-only
+     * @throws IOException if the file cannot be read or is not a BugTrack bug export
+     */
+    OfflineExportView openOfflineExport(File source) throws IOException;
 
     // ----- Settings -----
 

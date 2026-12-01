@@ -548,4 +548,59 @@ class ServiceBackendTest extends DatabaseTestBase {
                 .map(UserView::getName).findFirst());
         assertNotNull(BugSearchCriteria.all());
     }
+
+    // ===== offline export (FR-35) and undo (FR-37) =====
+
+    @Test
+    void offlineExportOpensReadOnlyWithCommentsAndHistory() throws IOException {
+        BugView bug = backend.reportBug(draft(null, "Export screen freezes"), tester);
+        backend.addComment(bug.getId(), null, "Seen on two machines", tester);
+        File file = tempDir.resolve("bugs.ser").toFile();
+
+        backend.exportOfflineBugs(List.of(bug.getId()), admin, file);
+        var export = backend.openOfflineExport(file);
+
+        assertEquals(1, export.bugs().size());
+        assertEquals(bug.getId(), export.bugs().get(0).id());
+        assertEquals("New", export.bugs().get(0).status());
+        assertTrue(export.bugs().get(0).details().contains("Seen on two machines"));
+        assertTrue(export.bugs().get(0).details().contains("HISTORY"));
+        assertTrue(export.exportedBy().contains("Admin"));
+    }
+
+    @Test
+    void anOfflineExportOpensWithoutTheDatabaseBackend() throws IOException {
+        BugView bug = backend.reportBug(draft(null, "Export from the real database"), tester);
+        File file = tempDir.resolve("portable.ser").toFile();
+        backend.exportOfflineBugs(List.of(bug.getId()), admin, file);
+
+        var export = new FakeBackend().openOfflineExport(file);
+
+        assertEquals("Export from the real database", export.bugs().get(0).title());
+    }
+
+    @Test
+    void aReportSnapshotIsNotAcceptedAsAnOfflineExport() throws IOException {
+        File snapshot = tempDir.resolve("report.ser").toFile();
+        backend.saveSnapshot(backend.buildReport(ReportType.BUGS_BY_STATUS, admin), snapshot);
+
+        assertThrows(IOException.class, () -> backend.openOfflineExport(snapshot));
+    }
+
+    @Test
+    void undoRestoresTheBugAsItWasBeforeTheLastEdit() {
+        BugView bug = backend.reportBug(draft(null, "Original title here"), tester);
+        backend.updateBug(bug.getId(), draft(null, "Edited title here"), tester);
+
+        BugView restored = backend.undoLastEdit(tester).orElseThrow();
+
+        assertEquals("Original title here", restored.getTitle());
+        assertEquals("Original title here", backend.getBug(bug.getId()).getTitle());
+        assertTrue(backend.undoLastEdit(tester).isEmpty());
+    }
+
+    @Test
+    void undoWithNoEditReturnsEmpty() {
+        assertTrue(backend.undoLastEdit(admin).isEmpty());
+    }
 }
