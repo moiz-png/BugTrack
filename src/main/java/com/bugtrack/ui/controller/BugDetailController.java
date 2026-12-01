@@ -212,6 +212,9 @@ public class BugDetailController {
         if (Permissions.canEdit(user, bug)) {
             addAction("Edit", false, () -> Navigator.editBug(bugId));
         }
+        if (Permissions.canReportBug(user)) {
+            addAction("Undo my last edit", false, this::onUndoLastEdit);
+        }
         if (Permissions.canAssign(user, bug)) {
             addAction(bug.getAssignee() == null ? "Assign" : "Reassign", true, this::onAssign);
         }
@@ -247,6 +250,24 @@ public class BugDetailController {
             none.getStyleClass().add("muted");
             actionBar.getChildren().add(none);
         }
+    }
+
+    /** Undoes the user's last edit in this session, which may be on another bug (FR-37). */
+    private void onUndoLastEdit() {
+        UserView user = Session.user();
+        Async.run(() -> AppContext.backend().undoLastEdit(user), restored -> {
+            if (restored.isEmpty()) {
+                Dialogs.info("Undo last edit", "You have not edited a bug in this session, so there is nothing to undo.");
+                return;
+            }
+            long restoredId = restored.get().getId();
+            Dialogs.info("Undo last edit", "Bug #" + restoredId + " is back to how it was before your last edit.");
+            if (restoredId == bug.getId()) {
+                load(restoredId);
+            } else {
+                Navigator.showBug(restoredId);
+            }
+        });
     }
 
     private void addAction(String text, boolean primary, Runnable handler) {

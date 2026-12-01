@@ -17,6 +17,7 @@ import com.bugtrack.ui.util.Async;
 import com.bugtrack.ui.util.BugTables;
 import com.bugtrack.ui.util.Combos;
 import com.bugtrack.ui.util.Dialogs;
+import com.bugtrack.ui.util.OfflineExportViewer;
 import com.bugtrack.ui.util.Permissions;
 import com.bugtrack.ui.util.WorkflowDialogs;
 import javafx.animation.PauseTransition;
@@ -93,7 +94,7 @@ public class BugListController {
         boolean bulk = Permissions.canBulkEdit(user);
         bulkBox.setVisible(bulk);
         bulkBox.setManaged(bulk);
-        bugTable.getSelectionModel().setSelectionMode(bulk ? SelectionMode.MULTIPLE : SelectionMode.SINGLE);
+        bugTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE); // any role can export several bugs
 
         searchDelay.setOnFinished(event -> onFiltersChanged());
         searchField.textProperty().addListener((obs, old, text) -> {
@@ -319,6 +320,18 @@ public class BugListController {
             Navigator.refreshUnread();
             reload();
         });
+    }
+
+    // ----- Offline export (any role, FR-35) -----
+
+    @FXML
+    private void onExportOffline() {
+        OfflineExportViewer.export(selectedIds(), bugTable.getScene().getWindow());
+    }
+
+    @FXML
+    private void onOpenOffline() {
+        OfflineExportViewer.open(bugTable.getScene().getWindow());
     }
 
     private List<Long> selectedIds() {
