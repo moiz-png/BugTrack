@@ -90,7 +90,7 @@ Each Java package has a `package-info.java` describing what belongs in it.
 
 ```bash
 ./mvnw clean verify     # compile, run tests, build target/bugtrack-<version>.jar
-./mvnw javafx:run       # start the app (uses FakeBackend sample data for now)
+./mvnw javafx:run       # start the app (real database if config/db.properties exists, else sample data)
 java -jar target/bugtrack-0.1.0-SNAPSHOT.jar   # run the packaged JAR
 ```
 
@@ -111,7 +111,9 @@ mysql -u root -p bugtrack < src/main/resources/db/seed.sql    # optional demo da
 `qa@bugtrack.dev`, password `password`). It is for development only. To start over, drop and recreate the database.
 
 Then copy `config/db.example.properties` to `config/db.properties` and put in your own MySQL user and password.
-`db.properties` is ignored by Git, so your password is never committed. To keep the file somewhere else, set the
+`db.properties` is ignored by Git, so your password is never committed. When this file exists and MySQL is
+reachable, the app runs on the real database; otherwise it starts with sample data and says why on the console.
+Use `-Dbugtrack.backend=service` to insist on the database, or `-Dbugtrack.backend=fake` to use the sample data. To keep the file somewhere else, set the
 system property `-Dbugtrack.db.config=<path>` or the environment variable `BUGTRACK_DB_CONFIG`. Any setting that
 starts with `hibernate.` in the file (for example `hibernate.show_sql=true`) is passed on to Hibernate.
 

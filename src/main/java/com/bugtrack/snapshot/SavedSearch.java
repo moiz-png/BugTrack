@@ -15,6 +15,7 @@ import java.time.LocalDate;
  * @param text        words to find in the title or description, or {@code null}
  * @param projectId   only bugs in this project, or {@code null}
  * @param moduleId    only bugs in this module, or {@code null}
+ * @param moduleName  only bugs in modules with this name in any project, or {@code null}
  * @param status      only bugs with this status, or {@code null}
  * @param priority    only bugs with this priority, or {@code null}
  * @param severity    only bugs with this severity, or {@code null}
@@ -24,8 +25,8 @@ import java.time.LocalDate;
  * @param createdTo   only bugs reported on or before this date, or {@code null}
  * @param openOnly    {@code true} to leave out closed and rejected bugs
  */
-public record SavedSearch(String text, Long projectId, Long moduleId, BugStatus status, Priority priority,
-                          Severity severity, Long assigneeId, Long reporterId, LocalDate createdFrom,
+public record SavedSearch(String text, Long projectId, Long moduleId, String moduleName, BugStatus status,
+                          Priority priority, Severity severity, Long assigneeId, Long reporterId, LocalDate createdFrom,
                           LocalDate createdTo, boolean openOnly) implements Serializable {
 
     @Serial
@@ -38,7 +39,7 @@ public record SavedSearch(String text, Long projectId, Long moduleId, BugStatus 
      */
     public BugSearchCriteria toCriteria() {
         return BugSearchCriteria.builder()
-                .text(text).projectId(projectId).moduleId(moduleId).status(status).priority(priority)
+                .text(text).projectId(projectId).moduleId(moduleId).moduleName(moduleName).status(status).priority(priority)
                 .severity(severity).assigneeId(assigneeId).reporterId(reporterId)
                 .createdFrom(createdFrom).createdTo(createdTo).openOnly(openOnly)
                 .build();
@@ -51,8 +52,8 @@ public record SavedSearch(String text, Long projectId, Long moduleId, BugStatus 
      * @return the saved search
      */
     public static SavedSearch from(BugSearchCriteria criteria) {
-        return new SavedSearch(criteria.text(), criteria.projectId(), criteria.moduleId(), criteria.status(),
-                criteria.priority(), criteria.severity(), criteria.assigneeId(), criteria.reporterId(),
+        return new SavedSearch(criteria.text(), criteria.projectId(), criteria.moduleId(), criteria.moduleName(),
+                criteria.status(), criteria.priority(), criteria.severity(), criteria.assigneeId(), criteria.reporterId(),
                 criteria.createdFrom(), criteria.createdTo(), criteria.openOnly());
     }
 }

@@ -6,12 +6,11 @@ The JavaFX frontend is in the `com.bugtrack.ui` package. It uses FXML for layout
 
 Every screen calls one interface: **`com.bugtrack.ui.backend.UiBackend`**. It lists everything the UI needs: login, users, projects, bugs, workflow actions, comments, notifications, reports, snapshots and settings.
 
-- For now it is implemented by **`FakeBackend`**, which holds sample data in memory, so the UI works before the backend exists.
-- **Arham and Ahsan:** when the services are ready, write one class (for example `ServiceBackend implements UiBackend`) that calls the real services (`AuthService`, `BugService`, `WorkflowService`, `ReportService`, ...) and converts their results into the `ui.model` classes. Then add one line at startup:
-  ```java
-  AppContext.useBackend(new ServiceBackend(...));
-  ```
-  No screen needs to change.
+- It has two implementations:
+  - **`ServiceBackend`** is the real one. It calls the services (`AuthService`, `BugService`, `WorkflowService`, `ReportService`, ...) and converts their results into the `ui.model` classes.
+  - **`FakeBackend`** holds sample data in memory, so the UI works without a database.
+- **`Backends.create()`** (called by `AppContext`) picks one at startup: the real database if `config/db.properties` exists and MySQL can be reached, otherwise the sample data, with the reason printed on the console. Force one with `-Dbugtrack.backend=fake` or `-Dbugtrack.backend=service` (the latter fails with a clear message instead of falling back).
+- `ServiceBackend` acts as the user who logged in last, because several `UiBackend` methods do not say who is asking. The services still check the session and the role on every call.
 - If an action is not allowed, throw `IllegalStateException`. If something does not exist, throw `IllegalArgumentException`. The UI shows the exception message to the user, so write it for them.
 - The screens call the backend on background threads through `util.Async`, using a JavaFX `Task`. Backend methods may block. They do not need to be thread-aware about the UI.
 
@@ -27,7 +26,7 @@ src/main/java/com/bugtrack/ui/
   ThemeManager.java    light/dark CSS
   View.java            list of screens
   model/               data the screens display (UserView, BugView, BugFilter, ...)
-  backend/             UiBackend interface + FakeBackend
+  backend/             UiBackend interface, ServiceBackend (real), FakeBackend (sample data), Backends (chooses)
   controller/          one controller per screen
   util/                Async, Dialogs, WorkflowDialogs, Permissions, BugTables, ...
 src/main/resources/com/bugtrack/ui/
@@ -54,15 +53,17 @@ src/main/resources/com/bugtrack/ui/
 
 Keyboard shortcuts: **Ctrl+D** dashboard, **Ctrl+B** bugs, **Ctrl+N** report a bug, **Ctrl+F** search (on the bug list).
 
-## Demo accounts (FakeBackend)
+## Demo accounts
 
-The password for all of them is `password`.
+The password for all of them is `password`. They exist in the sample data and in `db/seed.sql`.
 
 | Email | Role |
 |---|---|
 | admin@bugtrack.dev | Admin / PM |
 | dev@bugtrack.dev | Developer |
+| bilal@bugtrack.dev | Developer |
 | qa@bugtrack.dev | QA Tester |
+| usman@bugtrack.dev | QA Tester |
 
 ## Build notes for the Maven setup
 

@@ -1,6 +1,6 @@
 package com.bugtrack.ui;
 
-import com.bugtrack.ui.backend.FakeBackend;
+import com.bugtrack.ui.backend.Backends;
 import com.bugtrack.ui.backend.UiBackend;
 import javafx.application.HostServices;
 
@@ -9,12 +9,12 @@ import java.util.Objects;
 
 /**
  * Holds the objects the whole UI shares: the backend and the platform's host services.
- * <p>To switch from sample data to the real backend, call {@link #useBackend(UiBackend)}
- * once at startup with an adapter over the real services.</p>
+ * <p>The backend is chosen by {@link Backends#create()}: the real database when {@code config/db.properties}
+ * exists, otherwise the sample data. Call {@link #useBackend(UiBackend)} to replace it.</p>
  */
 public final class AppContext {
 
-    private static UiBackend backend = new FakeBackend();
+    private static UiBackend backend = Backends.create();
     private static HostServices hostServices;
 
     private AppContext() {
