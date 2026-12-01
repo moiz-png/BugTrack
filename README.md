@@ -86,7 +86,17 @@ Each Java package has a `package-info.java` describing what belongs in it.
 
 ## Getting started
 
-> Setup instructions (JDK, MySQL, configuration, build and run) will be added once the Maven project is in place.
+**Requirements:** JDK 17 or newer. Maven itself is not needed: the Maven Wrapper (`mvnw`) downloads it on first use.
+
+```bash
+./mvnw clean verify     # compile, run tests, build target/bugtrack-<version>.jar
+./mvnw javafx:run       # start the app (uses FakeBackend sample data for now)
+java -jar target/bugtrack-0.1.0-SNAPSHOT.jar   # run the packaged JAR
+```
+
+On Windows use `mvnw.cmd` instead of `./mvnw`. The JaCoCo coverage report is written to `target/site/jacoco/index.html` after `verify`.
+
+> MySQL setup and `config/db.properties` instructions will be added with the schema script.
 
 ## Team
 
