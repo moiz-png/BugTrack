@@ -3,6 +3,7 @@ package com.bugtrack.report;
 import com.bugtrack.dao.ReportDao;
 import com.bugtrack.dao.ReportDao.ReportFilter;
 import com.bugtrack.domain.User;
+import com.bugtrack.factory.ReportFactory;
 import com.bugtrack.report.export.ReportExporter;
 import java.io.File;
 import java.io.IOException;
@@ -133,8 +134,7 @@ public class ReportService {
         for (ReportDao.StatusCount row : reports.bugsByStatus(filter)) {
             rows.add(Report.Row.of(row.status().label(), row.count()));
         }
-        return new Report(ReportType.BUGS_BY_STATUS, ReportType.BUGS_BY_STATUS.label(),
-                List.of("Status", "Bugs"), rows, now, generatedFor);
+        return ReportFactory.create(ReportType.BUGS_BY_STATUS, rows, now, generatedFor);
     }
 
     private Report openByPriority(ReportFilter filter, LocalDateTime now, String generatedFor) {
@@ -142,8 +142,7 @@ public class ReportService {
         for (ReportDao.PriorityCount row : reports.openBugsByPriority(filter)) {
             rows.add(Report.Row.of(row.priority().label(), row.count()));
         }
-        return new Report(ReportType.OPEN_BY_PRIORITY, ReportType.OPEN_BY_PRIORITY.label(),
-                List.of("Priority", "Open bugs"), rows, now, generatedFor);
+        return ReportFactory.create(ReportType.OPEN_BY_PRIORITY, rows, now, generatedFor);
     }
 
     private Report developerWorkload(ReportFilter filter, LocalDateTime now, String generatedFor) {
@@ -151,8 +150,7 @@ public class ReportService {
         for (ReportDao.DeveloperWorkload row : reports.developerWorkload(filter)) {
             rows.add(Report.Row.of(row.name(), row.openBugs(), row.closedBugs(), row.overdue()));
         }
-        return new Report(ReportType.DEVELOPER_WORKLOAD, ReportType.DEVELOPER_WORKLOAD.label(),
-                List.of("Developer", "Open bugs", "Closed bugs", "Overdue"), rows, now, generatedFor);
+        return ReportFactory.create(ReportType.DEVELOPER_WORKLOAD, rows, now, generatedFor);
     }
 
     private Report defectsPerModule(ReportFilter filter, LocalDateTime now, String generatedFor) {
@@ -161,8 +159,7 @@ public class ReportService {
             String module = row.moduleName() == null ? "(no module)" : row.moduleName();
             rows.add(Report.Row.of(row.projectName() + " / " + module, row.totalBugs(), row.openBugs()));
         }
-        return new Report(ReportType.DEFECTS_PER_MODULE, ReportType.DEFECTS_PER_MODULE.label(),
-                List.of("Project / Module", "Total bugs", "Open bugs"), rows, now, generatedFor);
+        return ReportFactory.create(ReportType.DEFECTS_PER_MODULE, rows, now, generatedFor);
     }
 
     private Report qualitySummary(ReportFilter filter, LocalDateTime now, String generatedFor) {
@@ -176,7 +173,6 @@ public class ReportService {
         rows.add(Report.Row.of("Bugs reopened at least once", summary.reopenedBugs()));
         rows.add(Report.Row.of("Reopen rate (%)", reopenPercent));
         rows.add(Report.Row.of("Average resolution time (hours)", averageHours));
-        return new Report(ReportType.QUALITY_SUMMARY, ReportType.QUALITY_SUMMARY.label(),
-                List.of("Measure", "Value"), rows, now, generatedFor);
+        return ReportFactory.create(ReportType.QUALITY_SUMMARY, rows, now, generatedFor);
     }
 }
