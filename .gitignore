@@ -51,3 +51,6 @@ desktop.ini
 
 # --- Claude Code local settings ---
 .claude/settings.local.json
+
+# --- Database backups (scripts/backup-db.sh) ---
+backups/
