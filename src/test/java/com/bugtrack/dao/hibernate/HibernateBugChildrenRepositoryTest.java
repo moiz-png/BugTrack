@@ -1,5 +1,7 @@
 package com.bugtrack.dao.hibernate;
 
+import com.bugtrack.testsupport.DatabaseTestBase;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -17,7 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Comments, attachments, resolutions and history: the things that belong to a bug. */
-class HibernateBugChildrenRepositoryTest extends RepositoryTestBase {
+class HibernateBugChildrenRepositoryTest extends DatabaseTestBase {
 
     private HibernateBugRepository bugs;
     private HibernateUserRepository users;
